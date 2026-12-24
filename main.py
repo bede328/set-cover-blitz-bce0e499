@@ -21,36 +21,33 @@ def solve_instance(U, masks):
         return -1
     masks = [m for m in set(masks) if m]
     masks.sort(key=int.bit_count, reverse=True)
-    if True:
-        keep = []
-        for m in masks:
-            for k in keep:
-                if m & ~k == 0:
-                    break
-            else:
-                keep.append(m)
-        masks = keep
+    keep = []
+    for m in masks:
+        for k in keep:
+            if m & ~k == 0:
+                break
+        else:
+            keep.append(m)
+    masks = keep
     M = len(masks)
-    sizes = [m.bit_count() for m in masks]
+    sizes = list(map(int.bit_count, masks))
     maxsize = sizes[0]
 
+    # one pass: element -> subsets, and packed gain columns
     elem_subs = [[] for _ in range(U)]
+    packed_col = [0] * U
+    lane = [1 << (8 * j) for j in range(M)]
     for j, m in enumerate(masks):
         mm = m
+        lj = lane[j]
         while mm:
             b = mm & -mm
-            elem_subs[b.bit_length() - 1].append(j)
+            e = b.bit_length() - 1
+            elem_subs[e].append(j)
+            packed_col[e] += lj
             mm ^= b
     deg = [len(s) for s in elem_subs]
-    packed_col = [0] * U
-    for e in range(U):
-        p = 0
-        for j in elem_subs[e]:
-            p += 1 << (8 * j)
-        packed_col[e] = p
-    root_packed = 0
-    for p in packed_col:
-        root_packed += p
+    root_packed = sum(packed_col)
     order_deg = sorted(range(U), key=lambda e: deg[e])
     order_pairs = [(1 << e, e) for e in order_deg]
     inv_deg = [1.0 / d for d in deg]
